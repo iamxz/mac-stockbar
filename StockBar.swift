@@ -18,23 +18,42 @@ class StockBar: NSObject, NSApplicationDelegate {
     var flatImage: NSImage?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        setupAppMenu()
+        
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "📈 Loading..."
         
         loadIcons()
         setupClickAction()
         
-        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            if event.modifierFlags.contains(.command) && event.charactersIgnoringModifiers == "q" {
-                NSApplication.shared.terminate(nil)
-                return nil
-            }
-            return event
-        }
-        
         loadConfig()
         updateStock()
         timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { _ in self.updateStock() }
+    }
+    
+    func setupAppMenu() {
+        let mainMenu = NSMenu()
+        
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+        
+        let appMenu = NSMenu()
+        appMenu.addItem(NSMenuItem(title: "退出 StockBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        
+        appMenuItem.submenu = appMenu
+        
+        let editMenuItem = NSMenuItem(title: "编辑", action: nil, keyEquivalent: "")
+        mainMenu.addItem(editMenuItem)
+        
+        let editMenu = NSMenu(title: "编辑")
+        editMenu.addItem(NSMenuItem(title: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        editMenu.addItem(NSMenuItem(title: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        editMenu.addItem(NSMenuItem(title: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        editMenu.addItem(NSMenuItem(title: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        
+        editMenuItem.submenu = editMenu
+        
+        NSApp.mainMenu = mainMenu
     }
     
     func loadIcons() {
@@ -203,6 +222,7 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
         super.init(contentRect: NSRect(x: 0, y: 0, width: 320, height: 450), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         title = "股票管理"
         delegate = self
+        level = .floating
         setupUI()
         center()
     }
@@ -212,9 +232,16 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
         
         inputField = NSTextField(frame: NSRect(x: 20, y: 400, width: 200, height: 30))
         inputField.placeholderString = "请输入沪深股票代码"
-        inputField.isEditable = true
-        inputField.isSelectable = true
         inputField.delegate = self
+        inputField.lineBreakMode = .byClipping
+        inputField.usesSingleLineMode = true
+        inputField.maximumNumberOfLines = 1
+        inputField.formatter = MaxLengthFormatter(maxLength: 10)
+        inputField.wantsLayer = true
+        inputField.layer?.cornerRadius = 4
+        inputField.layer?.borderWidth = 1
+        inputField.layer?.borderColor = NSColor.lightGray.cgColor
+        inputField.focusRingType = .none
         container.addSubview(inputField)
         
         let addButton = NSButton(frame: NSRect(x: 230, y: 400, width: 70, height: 30))
@@ -268,13 +295,17 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
     }
     
     func showWindow() {
+        NSApp.setActivationPolicy(.regular)
         makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        makeFirstResponder(inputField)
+        inputField.layer?.borderColor = NSColor.systemYellow.cgColor
         tableView.reloadData()
     }
     
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         orderOut(nil)
+        NSApp.setActivationPolicy(.accessory)
         return false
     }
     
@@ -300,6 +331,14 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
             return true
         }
         return false
+    }
+    
+    func controlTextDidBeginEditing(_ obj: Notification) {
+        inputField.layer?.borderColor = NSColor.systemYellow.cgColor
+    }
+    
+    func controlTextDidEndEditing(_ obj: Notification) {
+        inputField.layer?.borderColor = NSColor.lightGray.cgColor
     }
     
     func showToast(_ message: String) {
@@ -407,3 +446,30 @@ let app = NSApplication.shared
 let delegate = StockBar()
 app.delegate = delegate
 app.run()
+
+class MaxLengthFormatter: Formatter {
+    var maxLength: Int
+    
+    init(maxLength: Int) {
+        self.maxLength = maxLength
+        super.init()
+    }
+    
+    required init?(coder: NSCoder) {
+        self.maxLength = 10
+        super.init(coder: coder)
+    }
+    
+    override func string(for obj: Any?) -> String? {
+        return obj as? String
+    }
+    
+    override func getObjectValue(_ obj: AutoreleasingUnsafeMutablePointer<AnyObject?>?, for string: String, errorDescription error: AutoreleasingUnsafeMutablePointer<NSString?>?) -> Bool {
+        obj?.pointee = string as AnyObject
+        return true
+    }
+    
+    override func isPartialStringValid(_ partialString: String, newEditingString newString: AutoreleasingUnsafeMutablePointer<NSString?>?, errorDescription error: AutoreleasingUnsafeMutablePointer<NSString?>?) -> Bool {
+        return partialString.count <= maxLength
+    }
+}
