@@ -22,7 +22,6 @@ class StockBar: NSObject, NSApplicationDelegate {
         statusItem.button?.title = "📈 Loading..."
         
         loadIcons()
-        setupMenu()
         setupClickAction()
         
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -39,11 +38,12 @@ class StockBar: NSObject, NSApplicationDelegate {
     }
     
     func loadIcons() {
-        if let upImg = NSImage(contentsOfFile: "icons/up.png") {
+        let bundle = Bundle.main.resourcePath ?? FileManager.default.currentDirectoryPath
+        if let upImg = NSImage(contentsOfFile: "\(bundle)/icons/up.png") {
             upImg.size = NSSize(width: 16, height: 16)
             upImage = upImg
         }
-        if let downImg = NSImage(contentsOfFile: "icons/down.png") {
+        if let downImg = NSImage(contentsOfFile: "\(bundle)/icons/down.png") {
             downImg.size = NSSize(width: 16, height: 16)
             downImage = downImg
         }
@@ -77,6 +77,11 @@ class StockBar: NSObject, NSApplicationDelegate {
     }
     
     func updateMenu() {
+        if stocks.count <= 1 {
+            statusItem.menu = nil
+            return
+        }
+        
         let menu = NSMenu()
         for stock in stocks {
             let item = NSMenuItem()
@@ -99,7 +104,8 @@ class StockBar: NSObject, NSApplicationDelegate {
     }
     
     func loadConfig() {
-        if let data = try? Data(contentsOf: URL(fileURLWithPath: "config.json")),
+        let configPath = getConfigPath()
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: configPath)),
            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
            let codes = json["stock_codes"] as? [String] {
             stocks = codes.map { Stock(code: $0) }
@@ -111,8 +117,16 @@ class StockBar: NSObject, NSApplicationDelegate {
     func saveConfig() {
         let json = ["stock_codes": stocks.map { $0.code }]
         if let data = try? JSONSerialization.data(withJSONObject: json, options: .prettyPrinted) {
-            try? data.write(to: URL(fileURLWithPath: "config.json"))
+            let configPath = getConfigPath()
+            try? data.write(to: URL(fileURLWithPath: configPath))
         }
+    }
+    
+    func getConfigPath() -> String {
+        let homeDir = FileManager.default.homeDirectoryForCurrentUser.path
+        let configDir = "\(homeDir)/.stockbar"
+        try? FileManager.default.createDirectory(atPath: configDir, withIntermediateDirectories: true)
+        return "\(configDir)/config.json"
     }
     
     func updateStock() {
@@ -179,7 +193,7 @@ class StockBar: NSObject, NSApplicationDelegate {
     }
 }
 
-class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate {
+class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate, NSTextFieldDelegate {
     weak var stockBar: StockBar!
     var tableView: NSTableView!
     var inputField: NSTextField!
@@ -197,9 +211,10 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
         let container = NSView(frame: contentView!.bounds)
         
         inputField = NSTextField(frame: NSRect(x: 20, y: 400, width: 200, height: 30))
-        inputField.placeholderString = "sh513330 或 sz000001"
+        inputField.placeholderString = "请输入沪深股票代码"
         inputField.isEditable = true
         inputField.isSelectable = true
+        inputField.delegate = self
         container.addSubview(inputField)
         
         let addButton = NSButton(frame: NSRect(x: 230, y: 400, width: 70, height: 30))
@@ -220,6 +235,8 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
         tableView.delegate = self
         tableView.rowHeight = 28
         tableView.intercellSpacing = NSSize(width: 3, height: 4)
+        tableView.doubleAction = #selector(editStock)
+        tableView.target = self
         
         let column1 = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("code"))
         column1.title = "股票代码"
@@ -263,12 +280,35 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
     
     @objc func addStock() {
         let code = inputField.stringValue.trimmingCharacters(in: .whitespaces)
-        guard !code.isEmpty, code.range(of: "^(sh|sz)\\d+$", options: .regularExpression) != nil else { return }
+        guard !code.isEmpty else { return }
+        
+        guard code.range(of: "^(sh|sz)\\d{6}$", options: .regularExpression) != nil else {
+            showToast("格式错误：请输入 sh 或 sz 开头 + 6位数字")
+            return
+        }
+        
         stockBar.stocks.append(Stock(code: code))
         stockBar.saveConfig()
         stockBar.updateStock()
         inputField.stringValue = ""
         tableView.reloadData()
+    }
+    
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+            addStock()
+            return true
+        }
+        return false
+    }
+    
+    func showToast(_ message: String) {
+        let alert = NSAlert()
+        alert.messageText = "提示"
+        alert.informativeText = message
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "确定")
+        alert.beginSheetModal(for: self)
     }
     
     @objc func deleteStock(_ sender: NSButton) {
@@ -285,8 +325,13 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         if tableColumn?.identifier.rawValue == "code" {
             let container = NSView()
-            let text = NSTextField(labelWithString: stockBar.stocks[row].code)
-            text.frame = NSRect(x: 5, y: 4, width: 180, height: 20)
+            let text = NSTextField(frame: NSRect(x: 5, y: 4, width: 180, height: 20))
+            text.stringValue = stockBar.stocks[row].code
+            text.isBordered = false
+            text.backgroundColor = .clear
+            text.isEditable = false
+            text.isSelectable = false
+            text.tag = row
             container.addSubview(text)
             return container
         } else {
@@ -298,6 +343,37 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
             button.frame = NSRect(x: 5, y: 2, width: 55, height: 24)
             container.addSubview(button)
             return container
+        }
+    }
+    
+    @objc func editStock() {
+        let row = tableView.clickedRow
+        guard row >= 0 else { return }
+        
+        let alert = NSAlert()
+        alert.messageText = "修改股票代码"
+        alert.informativeText = "请输入新的股票代码（sh/sz + 6位数字）"
+        alert.alertStyle = .informational
+        
+        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 200, height: 24))
+        input.stringValue = stockBar.stocks[row].code
+        alert.accessoryView = input
+        
+        alert.addButton(withTitle: "确定")
+        alert.addButton(withTitle: "取消")
+        
+        alert.beginSheetModal(for: self) { response in
+            if response == .alertFirstButtonReturn {
+                let code = input.stringValue.trimmingCharacters(in: .whitespaces)
+                if code.range(of: "^(sh|sz)\\d{6}$", options: .regularExpression) != nil {
+                    self.stockBar.stocks[row].code = code
+                    self.stockBar.saveConfig()
+                    self.stockBar.updateStock()
+                    self.tableView.reloadData()
+                } else {
+                    self.showToast("格式错误：请输入 sh 或 sz 开头 + 6位数字")
+                }
+            }
         }
     }
     

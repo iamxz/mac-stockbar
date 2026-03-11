@@ -37,6 +37,7 @@ EOF
 
 # 复制图标
 cp icons/icon.icns "$APP_DIR/Contents/Resources/"
+cp -r icons "$APP_DIR/Contents/Resources/"
 
 # 创建 DMG
 hdiutil create -volname "$APP_NAME" -srcfolder "$APP_DIR" -ov -format UDZO "$BUILD_DIR/$APP_NAME-$VERSION.dmg"
