@@ -8,9 +8,18 @@ class StockBar: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.button?.title = "📈 Loading..."
+        
+        let menu = NSMenu()
+        menu.addItem(NSMenuItem(title: "退出", action: #selector(quit), keyEquivalent: "q"))
+        statusItem.menu = menu
+        
         loadConfig()
         updateStock()
         timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { _ in self.updateStock() }
+    }
+    
+    @objc func quit() {
+        NSApplication.shared.terminate(nil)
     }
     
     func loadConfig() {
