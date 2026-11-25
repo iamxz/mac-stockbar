@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# 构建产物
+build/
+/StockBar
+*.app
+*.dmg
+
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Python（generate_icon.py）
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 编辑器与临时文件
+.vscode/
+.idea/
+*.swp
+*~
+*.log
