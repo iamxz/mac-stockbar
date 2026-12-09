@@ -1,57 +1,34 @@
 # StockBar
 
-macOS 菜单栏股票实时监控工具
+[![CI](https://github.com/iamxz/mac-stockbar/actions/workflows/ci.yml/badge.svg)](https://github.com/iamxz/mac-stockbar/actions/workflows/ci.yml)
+
+macOS 菜单栏股票实时监控工具 · [English](README.en.md)
 
 ## 功能
 
-- 实时显示多个股票价格和涨跌幅
-- 状态栏显示第一个股票信息
-- 右键菜单查看所有股票列表
-- 点击状态栏打开管理窗口
-- 支持添加、删除、拖拽排序股票
-- 10秒自动刷新
+- 菜单栏实时显示多只股票的价格与涨跌幅
+- 第一只股票显示在状态栏，右键查看全部
+- 点击状态栏打开管理窗口，支持添加、删除、拖拽排序
+- 每 10 秒自动刷新
+
+## 安装
+
+1. 从 [Releases](https://github.com/iamxz/mac-stockbar/releases) 下载最新的 `StockBar-x.y.z.dmg`
+2. 打开 DMG，将 `StockBar.app` 拖入「应用程序」文件夹
+3. 首次打开需右键点击应用，选择「打开」
 
 ## 使用
 
-1. 构建：
-```bash
-./build_swift.sh
-```
+- **左键点击**状态栏：打开管理窗口，添加、删除或拖拽排序股票
+- **右键点击**状态栏：查看所有股票
+- **退出**：`Cmd+Q`
+- 股票代码格式：上海 `sh` + 代码（如 `sh513330`），深圳 `sz` + 代码（如 `sz000001`）
+- 股票列表保存在 `~/.stockbar/config.json`，由应用自动管理
 
-2. 配置股票代码（可选）：
-创建 `config.json`：
-```json
-{
-  "stock_codes": [
-    "sh513330",
-    "sz000001"
-  ]
-}
-```
-
-3. 运行：
-```bash
-./StockBar
-```
-
-## 操作说明
-
-- **状态栏显示**：显示第一个股票的实时信息
-- **右键点击**：显示所有股票列表
-- **左键点击**：打开管理窗口
-- **管理窗口**：
-  - 输入股票代码并点击"添加"按钮添加新股票
-  - 点击"删除"按钮移除股票
-  - 拖拽股票行调整顺序（第一个显示在状态栏）
-- **退出应用**：`Cmd+Q`
-
-## 股票代码格式
-
-- 上海：`sh` + 代码（如 `sh513330`）
-- 深圳：`sz` + 代码（如 `sz000001`）
-
-## 打包
+## 本地构建
 
 ```bash
-./package.sh
+./scripts/build.sh
 ```
+
+构建细节与 CI/CD 说明见 [docs/CI-CD.md](docs/CI-CD.md)。

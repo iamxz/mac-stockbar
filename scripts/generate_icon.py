@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
+from pathlib import Path
+
 from PIL import Image, ImageDraw
+
+ICON_DIR = Path(__file__).resolve().parent.parent / "assets" / "icon"
+
 
 def generate_stock_icon(size=512):
     """生成股票曲线图 icon"""
@@ -30,15 +35,14 @@ def generate_stock_icon(size=512):
     return img
 
 if __name__ == '__main__':
-    import os
-    os.makedirs('icons', exist_ok=True)
+    ICON_DIR.mkdir(parents=True, exist_ok=True)
     
     icon = generate_stock_icon()
-    icon.save('icons/icon.png')
-    print("✅ icons/icon.png 已生成")
+    icon.save(ICON_DIR / 'icon.png')
+    print(f"✅ {ICON_DIR / 'icon.png'} 已生成")
     
     # 生成多尺寸用于 macOS
     for s in [16, 32, 64, 128, 256, 512]:
         resized = icon.resize((s, s), Image.Resampling.LANCZOS)
-        resized.save(f'icons/icon_{s}x{s}.png')
+        resized.save(ICON_DIR / f'icon_{s}x{s}.png')
     print("✅ 多尺寸 icon 已生成")

@@ -58,11 +58,11 @@ class StockBar: NSObject, NSApplicationDelegate {
     
     func loadIcons() {
         let bundle = Bundle.main.resourcePath ?? FileManager.default.currentDirectoryPath
-        if let upImg = NSImage(contentsOfFile: "\(bundle)/icons/up.png") {
+        if let upImg = NSImage(contentsOfFile: "\(bundle)/assets/up.png") {
             upImg.size = NSSize(width: 16, height: 16)
             upImage = upImg
         }
-        if let downImg = NSImage(contentsOfFile: "\(bundle)/icons/down.png") {
+        if let downImg = NSImage(contentsOfFile: "\(bundle)/assets/down.png") {
             downImg.size = NSSize(width: 16, height: 16)
             downImage = downImg
         }
@@ -230,18 +230,17 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
     func setupUI() {
         let container = NSView(frame: contentView!.bounds)
         
-        inputField = NSTextField(frame: NSRect(x: 20, y: 400, width: 200, height: 30))
+        inputField = NSTextField(frame: NSRect(x: 20, y: 399, width: 200, height: 30))
         inputField.placeholderString = "请输入沪深股票代码"
         inputField.delegate = self
+        inputField.font = .systemFont(ofSize: 13)
+        inputField.isBezeled = true
+        inputField.bezelStyle = .roundedBezel
+        inputField.focusRingType = .default
         inputField.lineBreakMode = .byClipping
         inputField.usesSingleLineMode = true
         inputField.maximumNumberOfLines = 1
         inputField.formatter = MaxLengthFormatter(maxLength: 10)
-        inputField.wantsLayer = true
-        inputField.layer?.cornerRadius = 4
-        inputField.layer?.borderWidth = 1
-        inputField.layer?.borderColor = NSColor.lightGray.cgColor
-        inputField.focusRingType = .none
         container.addSubview(inputField)
         
         let addButton = NSButton(frame: NSRect(x: 230, y: 400, width: 70, height: 30))
@@ -299,7 +298,6 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
         makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         makeFirstResponder(inputField)
-        inputField.layer?.borderColor = NSColor.systemYellow.cgColor
         tableView.reloadData()
     }
     
@@ -331,14 +329,6 @@ class ManageWindow: NSWindow, NSTableViewDataSource, NSTableViewDelegate, NSWind
             return true
         }
         return false
-    }
-    
-    func controlTextDidBeginEditing(_ obj: Notification) {
-        inputField.layer?.borderColor = NSColor.systemYellow.cgColor
-    }
-    
-    func controlTextDidEndEditing(_ obj: Notification) {
-        inputField.layer?.borderColor = NSColor.lightGray.cgColor
     }
     
     func showToast(_ message: String) {

@@ -6,9 +6,9 @@
 
 # 构建产物
 build/
-/StockBar
 *.app
 *.dmg
+assets/icon/icon.iconset/
 
 # Swift / Xcode
 .build/
@@ -31,3 +31,21 @@ venv/
 *.swp
 *~
 *.log
+
+# 本地个人配置（含自选股等个人信息）
+config.json
+config.local.json
+
+# 环境变量与密钥
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.mobileprovision
+*.secret
+secrets/
+.netrc
